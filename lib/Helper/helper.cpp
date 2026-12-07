@@ -391,7 +391,7 @@ bool    PLEDStrip::setBrightness(uint8_t brightness, uint32_t fadedelay) {
   };
 
   wdt_disable();
-  wdt_enable(WDTO_8S);
+  wdt_enable(WDTLen);
 
   _brightness = brightness;
   bool stripislit = (_brightness > 0);
