@@ -376,7 +376,6 @@ bool    PLEDStrip::setBrightness(uint8_t brightness, uint32_t fadedelay) {
         tcolor[3] = uint8_t(double(pled[pi].color[3]) + ((fwlevel - double(pled[pi].color[3])) * cperc[0]));
       }
       else { // fade from current color to fcolor[ci][x]
-        // this math is wrong
         for (si = 0; si < 4; si++) { tcolor[si] = uint8_t(double(pled[pi].color[si]) + ((double(fcolor[ci][si]) - double(pled[pi].color[si])) * cperc[0])); };
         ci++;
         if (ci >= _colorcount) { ci = 0; };
@@ -815,7 +814,7 @@ bool PorchLightSystem::getNewTimeData() {
   if      (_latenight)        { _latenight = (now.getHour() >= 23 || now.getHour() <= 3); } // max latenight mode time window
   else if (now.getHour() < 3) { _latenight = true; }; // standard latenight mode if no other triggers
 
-  if (now.getTimeOfDay() != _now.getTimeOfDay()) { thrd[t_sensors].setPaused((!DEBUGMODE && now.getTimeOfDay() != TOD_DAWN && now.getTimeOfDay() != TOD_SUNRISE && now.getTimeOfDay() != TOD_SUNSET && now.getTimeOfDay() != TOD_DUSK)); };
+  if (now.getTimeOfDay() != _now.getTimeOfDay() || !thrd[t_sensors].getPaused()) { thrd[t_sensors].setPaused((!DEBUGMODE && now.getTimeOfDay() != TOD_DAWN && now.getTimeOfDay() != TOD_SUNRISE && now.getTimeOfDay() != TOD_SUNSET && now.getTimeOfDay() != TOD_DUSK)); };
 
 
   bool shouldupdateleds = false;
