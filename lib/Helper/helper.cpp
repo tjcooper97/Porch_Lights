@@ -638,6 +638,14 @@ bool PorchLightSystem::begin() {
               _eveningbattery.temperature[1] = _eveningbattery.temperature[0];
             };
           };
+
+          #if DEBUGMODE == true
+            Serial.println(F("Complete!"));
+            Serial.print(F("  >Loading Easter Date from EEPROM... "));
+          #endif
+
+          _easterdate.setDate((uint16_t(EEPROM.read(EPP_EASTER_YEAR)) + 2000), (EEPROM.read(EPP_EASTER_MONTH)), (EEPROM.read(EPP_EASTER_DAY)));
+            
           #if DEBUGMODE == true
             Serial.println(F("Complete!"));
           #endif
@@ -740,6 +748,31 @@ bool PorchLightSystem::getNewBatteryData() {
 
 bool PorchLightSystem::_recalcHoliday() {
   _holiday = HOLIDAY_NONE;
+  if (!_foundrtc) { return false; };
+
+  if (_easterdate.getYear() < now.getYear() || (_easterdate.getYear() == now.getYear() && _easterdate.getDayOfYear() < now.getDayOfYear())) {
+    // This calculation is based on the math found here: https://aa.usno.navy.mil/faq/easter
+    // Some of these vars easily fit inside 8bit types, but then were doing a bunch of recasting, so might as well use i16 across the board
+    int16_t wyear = int16_t((_easterdate.getYear() < now.getYear() && now.getMon() < 5) ? now.getYear() : (now.getYear() + 1));
+    int16_t c     = wyear/100;
+    int16_t n     = wyear - (19 * (wyear/19));
+    int16_t k     = (c-17)/25;
+    int16_t i     = c - (c/4) - ((c-k) / 3) + (n*19) + 15;
+            i     = i - (30 * (i/30));
+            i     = i - (i/28) * (1 - (i/28) * (29 / (i+1)) * ((21-n) / 11));
+    int16_t j     = wyear + (wyear/4) + i + 2 - c + (c/4);
+            j     = j - (7 * (j/7));
+    int16_t l     = i-j;
+    uint8_t wmon  = uint8_t(3 + ((l+40) / 44));
+    uint8_t wday  = uint8_t(l + 28 - (31 * (wmon/4)));
+
+    _easterdate.setDate(wyear, wmon, wday);
+
+    EEPROM.update(EPP_EASTER_YEAR,  uint8_t(_easterdate.getYear() - 2000));
+    EEPROM.update(EPP_EASTER_MONTH, _easterdate.getMon());
+    EEPROM.update(EPP_EASTER_DAY,   _easterdate.getDay());
+  };
+
 
   if (now.getMon() == JANUARY) {
     if      (now.getDay() == 1) { _holiday = HOLIDAY_NEWYEAR; }
@@ -749,6 +782,10 @@ bool PorchLightSystem::_recalcHoliday() {
   if (now.getMon() == FEBRUARY) {
     if      (now.getDay() == 14) { _holiday = HOLIDAY_VALENTINE; }
     else if (now.getDay() > 14 && now.getDay() < 22 && now.getDayOfWeek() == MONDAY) { _holiday = HOLIDAY_PRESIDENTS; };
+    return true;
+  };
+  if (_easterdate.getYear() == now.getYear() && _easterdate.getDayOfYear() == now.getDayOfYear()) {
+    _holiday = HOLIDAY_EASTER;
     return true;
   };
   if (now.getMon() == APRIL) { 

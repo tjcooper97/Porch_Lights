@@ -9,9 +9,12 @@
     #define EPP_YEAR             1
     #define EPP_MONTH            2
     #define EPP_DAY              3
+    #define EPP_EASTER_YEAR      4
+    #define EPP_EASTER_MONTH     5
+    #define EPP_EASTER_DAY       6
     #define EPP_DATA_START       1000
-    #define EPP_DATA_SIZE        2
-    #define EPP_DATA_MAX_ENTRIES 366
+      #define EPP_DATA_SIZE        2
+      #define EPP_DATA_MAX_ENTRIES 366
   #include <avr/wdt.h>
     #define  WDTLen WDTO_2S
   #include <LowPower.h>
@@ -40,19 +43,20 @@
     #define HOLIDAY_MLK          2
     #define HOLIDAY_VALENTINE    3
     #define HOLIDAY_PRESIDENTS   4
-    #define HOLIDAY_TAXDAY       5
-    #define HOLIDAY_EARTHDAY     6
-    #define HOLIDAY_MEMORIAL     7
-    #define HOLIDAY_BDAY         8
-    #define HOLIDAY_JULY4TH      9
-    #define HOLIDAY_LABOR        10
-    #define HOLIDAY_911          11
-    #define HOLIDAY_COLOMBUS     12
-    #define HOLIDAY_HALLOWEEN    13
-    #define HOLIDAY_USMC         14
-    #define HOLIDAY_VETERANS     15
-    #define HOLIDAY_THANKSGIVING 16
-    #define HOLIDAY_CHRISTMAS    17
+    #define HOLIDAY_EASTER       5
+    #define HOLIDAY_TAXDAY       6
+    #define HOLIDAY_EARTHDAY     7
+    #define HOLIDAY_MEMORIAL     8
+    #define HOLIDAY_BDAY         9
+    #define HOLIDAY_JULY4TH      10
+    #define HOLIDAY_LABOR        11
+    #define HOLIDAY_911          12
+    #define HOLIDAY_COLOMBUS     13
+    #define HOLIDAY_HALLOWEEN    14
+    #define HOLIDAY_USMC         15
+    #define HOLIDAY_VETERANS     16
+    #define HOLIDAY_THANKSGIVING 17
+    #define HOLIDAY_CHRISTMAS    18
 
   // Input/Output Pins
     #define PIN_OLITE    A0 // Ambient light sensor
@@ -223,6 +227,7 @@
       TTime_Full _now; // This is used just for printing date/time to the serial monitor (this way we aren't changing the public 'now' variable unexpectedly, but still get fresh date/time in the serial monitor)
       bool       _foundrtc;
       uint8_t    _holiday;
+      TTime      _easterdate;
       bool       _latenight;
       bool       _recalcHoliday();
       bool       _updateDateInEEPROM();
