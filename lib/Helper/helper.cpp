@@ -773,7 +773,6 @@ bool PorchLightSystem::_recalcHoliday() {
     EEPROM.update(EPP_EASTER_DAY,   _easterdate.getDay());
   };
 
-
   if (now.getMon() == JANUARY) {
     if      (now.getDay() == 1) { _holiday = HOLIDAY_NEWYEAR; }
     else if (now.getDay() > 14 && now.getDay() < 22 && now.getDayOfWeek() == MONDAY) { _holiday = HOLIDAY_MLK; };
@@ -956,6 +955,7 @@ bool PorchLightSystem::updateLEDColor() {
   else if (_holiday == HOLIDAY_MLK)          { _hcolor[0][0] = 146; _hcolor[0][1] = 3;   _hcolor[0][2] = 255; _hcolor[1][0] = 222; _hcolor[1][1] = 193; _hcolor[1][2] = 4; }
   else if (_holiday == HOLIDAY_VALENTINE)    { _hcolor[0][0] = 255;                                           _hcolor[1][3] = 255; }
   else if (_holiday == HOLIDAY_TAXDAY)       { _hcolor[0][1] = 255; }
+  else if (_holiday == HOLIDAY_EASTER)       { _hcolor[0][2] = 255;                                           _hcolor[1][0] = 222; _hcolor[1][1] = 193; _hcolor[1][2] = 4; }
   else if (_holiday == HOLIDAY_EARTHDAY)     { _hcolor[0][2] = 255;                                           _hcolor[1][1] = 255; }
   else if (_holiday == HOLIDAY_BDAY)         { _hcolor[0][0] = 146; _hcolor[0][1] = 3;   _hcolor[0][2] = 255; }
   else if (_holiday == HOLIDAY_PRESIDENTS
