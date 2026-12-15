@@ -61,7 +61,7 @@ void loop() { for (byte i = 0; i < thrd_count; i++) { sys.thrd[i].run(false); };
   void print_EEPROM(uint16_t daystoprint) {
     daystoprint = daystoprint > 365 ? 365 : daystoprint;
     Serial.println("");
-    Serial.println(F("DOY|Morning *F|Morning Volt|Evening *F|Evening Volt|Combined *F|Combined Volt|Charged|Light Usage"));
+    Serial.println(F("DOY|Morning *F|Morning Volt|Evening *F|Evening Volt|Combined *F|Combined Volt|Charged|Light Usage|Heater Usage"));
 
     uint16_t dayslastyear = isLeapYear(sys.now.getYear()-1) ? 366 : 365;
     uint16_t startdoy = sys.now.getDayOfYear() >= daystoprint ? sys.now.getDayOfYear() - daystoprint : dayslastyear - (daystoprint - sys.now.getDayOfYear()); // 0 based day of year
@@ -70,33 +70,37 @@ void loop() { for (byte i = 0; i < thrd_count; i++) { sys.thrd[i].run(false); };
     uint16_t nextdoy = currdoy+1;
     if (inpreviousyear && (nextdoy >= dayslastyear)) { nextdoy = 0; inpreviousyear = false; }; // from here forward, inpreviousyear relates to nextdoy, NOT currdoy (look at the math at the end of the loop)
     
-    uint8_t ttemp1, ttemp2;
-    double  ttempa;
-    double  tvolt1, tvolt2, tvolta, tvoltn;
+    uint8_t  ttempm, ttempe;
+    double   ttempa;
+    double   tvoltm, tvolte, tvolta, tvoltn;
+    uint16_t hsecs;
 
     uint16_t cadr, nadr;
     for (uint16_t printday = 0; printday < daystoprint; printday++) {
-      nadr = EPP_DATA_START + (nextdoy * (EPP_DATA_SIZE*2));
-      cadr = EPP_DATA_START + (currdoy * (EPP_DATA_SIZE*2));
+      nadr = EPP_DATA_START + (nextdoy * EPP_DATA_SIZE);
+      cadr = EPP_DATA_START + (currdoy * EPP_DATA_SIZE);
 
-      ttemp1 = EEPROM.read(cadr);
-      ttemp2 = EEPROM.read(cadr+EPP_DATA_SIZE);
-      ttempa = (double(ttemp1)+double(ttemp2))/2;
+      hsecs = (EEPROM.read(cadr+EPP_DATA_HEATER) << 8) + EEPROM.read(cadr+EPP_DATA_HEATER+1);
 
-      tvolt1 = (double(EEPROM.read(cadr+1))+200)/100;
-      tvolt2 = (double(EEPROM.read(cadr+EPP_DATA_SIZE+1))+200)/100;
-      tvolta = (tvolt1+tvolt2)/2;
-      tvoltn = (double(EEPROM.read(nadr+1))+200)/100;
+      ttempm = EEPROM.read(cadr+EPP_DATA_MORN_TEMP);
+      ttempe = EEPROM.read(cadr+EPP_DATA_EVEN_TEMP);
+      ttempa = (double(ttempm)+double(ttempe))/2;
+
+      tvoltm = (double(EEPROM.read(cadr+EPP_DATA_MORN_VOLT))+200)/100;
+      tvolte = (double(EEPROM.read(cadr+EPP_DATA_EVEN_VOLT))+200)/100;
+      tvolta = (tvoltm+tvolte)/2;
+      tvoltn = (double(EEPROM.read(nadr+EPP_DATA_MORN_VOLT))+200)/100;
 
       Serial.print(currdoy+1);     Serial.print(F("|"));
-      Serial.print(ttemp1);        Serial.print(F("|")); 
-      Serial.print(tvolt1);        Serial.print(F("|"));
-      Serial.print(ttemp2);        Serial.print(F("|")); 
-      Serial.print(tvolt2);        Serial.print(F("|"));
+      Serial.print(ttempm);        Serial.print(F("|")); 
+      Serial.print(tvoltm);        Serial.print(F("|"));
+      Serial.print(ttempe);        Serial.print(F("|")); 
+      Serial.print(tvolte);        Serial.print(F("|"));
       Serial.print(ttempa);        Serial.print(F("|")); 
       Serial.print(tvolta);        Serial.print(F("|"));
-      Serial.print(tvolt2-tvolt1); Serial.print(F("|")); 
-      Serial.println(printday == (daystoprint-1) ? 0.00 : tvolt2-tvoltn);
+      Serial.print(tvolte-tvoltm); Serial.print(F("|")); 
+      Serial.print(printday == (daystoprint-1) ? 0.00 : tvolte-tvoltn); Serial.print(F("|"));
+      Serial.println(hsecs);
 
       currdoy = nextdoy; nextdoy++;
       if (inpreviousyear && nextdoy > (dayslastyear-1)) { inpreviousyear = false; nextdoy = 0; };
@@ -132,6 +136,7 @@ void thread_Battery() {
         Serial.print(F("*F to maintenance temp of ")); Serial.print(TEMP_MAINTAIN); Serial.println("*F");
     #endif
     sys.sleep(SLEEP_8S,4);
+    sys.addHeaterSeconds(32);
     sys.getNewBatteryData();
   };
 
@@ -153,6 +158,7 @@ void thread_Battery() {
         Serial.print(F("*F to minimum charging temp of ")); Serial.print(TEMP_MIN_CHARGE); Serial.println("*F");
       #endif
       sys.sleep(SLEEP_8S,4);
+      sys.addHeaterSeconds(32);
       sys.getNewBatteryData();
     };
 

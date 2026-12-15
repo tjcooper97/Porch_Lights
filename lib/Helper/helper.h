@@ -5,15 +5,20 @@
   #include "led_positions.h"
   #include <EEPROM.h>
     #define EPP_VERIFY_VALUE     0
-      #define EPV_VERIFY_VALUE   17
+      #define EPV_VERIFY_VALUE   18
     #define EPP_YEAR             1
     #define EPP_MONTH            2
     #define EPP_DAY              3
     #define EPP_EASTER_YEAR      4
     #define EPP_EASTER_MONTH     5
     #define EPP_EASTER_DAY       6
-    #define EPP_DATA_START       1000
-      #define EPP_DATA_SIZE        2
+    #define EPP_DATA_START       500
+      #define EPP_DATA_SIZE        6
+        #define EPP_DATA_HEATER    0 // u16
+        #define EPP_DATA_MORN_TEMP 2 // u8
+        #define EPP_DATA_MORN_VOLT 3 // u8
+        #define EPP_DATA_EVEN_TEMP 4 // u8
+        #define EPP_DATA_EVEN_VOLT 5 // u8
       #define EPP_DATA_MAX_ENTRIES 366
   #include <avr/wdt.h>
     #define  WDTLen WDTO_2S
@@ -235,12 +240,15 @@
     // Sensor data
       uint8_t  _ambientlight;
 
-    // Battery Data logging
-      bool _storeBatteryDataToEEPROM(uint16_t sadr);
-      bool _resetBatteryDataInEEPROM(uint16_t sadr);
+    // Data logging
+      uint16_t _heaterseconds;
       struct SystemBatteryStateStruct _morningbattery;
       struct SystemBatteryStateStruct _eveningbattery;
       struct SystemBatteryStateStruct _preveveningbattery;
+
+      inline uint16_t _getEEPROMDataPosition(uint16_t doy);
+      bool _storeEEPROMData(uint16_t doy = 0);
+      bool _resetEEPROMData(uint16_t doy = 0);
 
 
     public:
@@ -259,6 +267,8 @@
 
       uint8_t getAmbientLight();
       bool    hasLowBattery();
+
+      bool addHeaterSeconds(uint16_t secs);
 
       #if DEBUGMODE == true
         bool serialPrintDateTime();

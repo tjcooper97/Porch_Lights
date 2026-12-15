@@ -455,6 +455,8 @@ PorchLightSystem::PorchLightSystem() {
 
   _ambientlight = 0;
 
+  _heaterseconds = 0;
+
   _morningbattery.reset();
   _eveningbattery.reset();
   _preveveningbattery.reset();
@@ -588,28 +590,27 @@ bool PorchLightSystem::begin() {
     else if (_foundrtc) {
       #if DEBUGMODE == true
         Serial.println(F("Complete!"));
-        Serial.print(F("  >Loading previous battery states from EEPROM... "));
+        Serial.print(F("  >Loading previous data states from EEPROM... "));
       #endif
 
       if ((uint16_t(EEPROM.read(EPP_YEAR))+2000) != now.getYear() || EEPROM.read(EPP_MONTH) != now.getMon() || EEPROM.read(EPP_DAY) != now.getDay()) {
-        _resetBatteryDataInEEPROM(EPP_DATA_START + (EPP_DATA_SIZE * ((now.getDayOfYear()-1)*2)));
+        _resetEEPROMData();
         _updateDateInEEPROM();
         #if DEBUGMODE == true
           Serial.println(F("Aborted! (previous running date was not today)"));
         #endif
       }
       else {
-        uint16_t pep = now.getDayOfYear() - 1;
-        if (pep == 0) { pep = getDaysInYear(now.getYear()-1); };
-        pep--; // getDayOfYear starts at 1, we need to start at 0
-        pep = (EPP_DATA_START + (EPP_DATA_SIZE * (pep*2)) + EPP_DATA_SIZE);
+        TTime_Full pnow;
+        pnow = now;
+        pnow.subtractDate(0,0,1);
 
-        uint16_t tmp = (EPP_DATA_START + (EPP_DATA_SIZE * ((now.getDayOfYear()-1)*2)));
-        uint16_t tep = (EPP_DATA_START + (EPP_DATA_SIZE * ((now.getDayOfYear()-1)*2)) + EPP_DATA_SIZE);
+        uint16_t cepp = _getEEPROMDataPosition(now.getDayOfYear());
+        uint16_t pepp = _getEEPROMDataPosition(pnow.getDayOfYear());
 
-        _preveveningbattery.voltage = EEPROM.read(pep+1);
-        _morningbattery.voltage     = EEPROM.read(tmp+1);
-        _eveningbattery.voltage     = EEPROM.read(tep+1);
+        _preveveningbattery.voltage = EEPROM.read(pepp + EPP_DATA_EVEN_VOLT);
+        _morningbattery.voltage     = EEPROM.read(cepp + EPP_DATA_MORN_VOLT);
+        _eveningbattery.voltage     = EEPROM.read(cepp + EPP_DATA_EVEN_VOLT);
 
         if (_preveveningbattery.voltage == 0 || (_morningbattery.voltage == 0 && _eveningbattery.voltage != 0)) {
           _preveveningbattery.reset();
@@ -620,21 +621,23 @@ bool PorchLightSystem::begin() {
           #endif
         }
         else {
+          _heaterseconds = (EEPROM.read(cepp + EPP_DATA_HEATER) << 8) + EEPROM.read(cepp + EPP_DATA_HEATER+1);
+
           _preveveningbattery.stored = true;
           _preveveningbattery.voltage = (_preveveningbattery.voltage+200)/100;
-          _preveveningbattery.temperature[0] = EEPROM.read(pep);
+          _preveveningbattery.temperature[0] = EEPROM.read(pepp + EPP_DATA_EVEN_TEMP);
           _preveveningbattery.temperature[1] = _preveveningbattery.temperature[0];
 
           if (_morningbattery.voltage > 0) {
             _morningbattery.stored = true;
             _morningbattery.voltage = (_morningbattery.voltage+200)/100;
-            _morningbattery.temperature[0] = EEPROM.read(tmp);
+            _morningbattery.temperature[0] = EEPROM.read(cepp + EPP_DATA_MORN_TEMP);
             _morningbattery.temperature[1] = _morningbattery.temperature[0];
 
             if (_eveningbattery.voltage > 0) {
               _eveningbattery.stored = true;
               _eveningbattery.voltage = (_eveningbattery.voltage+200)/100;
-              _eveningbattery.temperature[0] = EEPROM.read(tep);
+              _eveningbattery.temperature[0] = EEPROM.read(cepp + EPP_DATA_EVEN_TEMP);
               _eveningbattery.temperature[1] = _eveningbattery.temperature[0];
             };
           };
@@ -644,7 +647,7 @@ bool PorchLightSystem::begin() {
             Serial.print(F("  >Loading Easter Date from EEPROM... "));
           #endif
 
-          _easterdate.setDate((uint16_t(EEPROM.read(EPP_EASTER_YEAR)) + 2000), (EEPROM.read(EPP_EASTER_MONTH)), (EEPROM.read(EPP_EASTER_DAY)));
+          _easterdate.setDate((uint16_t(EEPROM.read(EPP_EASTER_YEAR)) + 2000), EEPROM.read(EPP_EASTER_MONTH), EEPROM.read(EPP_EASTER_DAY));
             
           #if DEBUGMODE == true
             Serial.println(F("Complete!"));
@@ -859,30 +862,18 @@ bool PorchLightSystem::getNewTimeData() {
 
   if (now.getDay() != _now.getDay()) { 
     thrd[t_time].setInterval(DEBUGMODE ? t_time_interval_debug : t_time_interval_normal); // reset interval here to avoid dst weirdness
-
     _recalcHoliday();
-
-    _morningbattery.stored = false;
-    _eveningbattery.stored = false;
-    _resetBatteryDataInEEPROM(EPP_DATA_START + (EPP_DATA_SIZE * ((now.getDayOfYear()-1)*2)));
-
+    _storeEEPROMData(_now.getDayOfYear());
+    _resetEEPROMData();
     _updateDateInEEPROM();
-
     shouldupdateleds = true;
+  }
+  else if ((!_morningbattery.stored && now.getTimeOfDay() == TOD_MORNING   && now.getSunriseMinutes()+30 < now.getTotalMinutes()) ||
+           (!_eveningbattery.stored && now.getTimeOfDay() == TOD_AFTERNOON && now.getSunsetMinutes()-40  < now.getTotalMinutes())) {
+    _storeEEPROMData();
   };
 
   if (shouldupdateleds) { updateLEDColor(); };
-
-
-  if (!_morningbattery.stored && now.getTimeOfDay() == TOD_MORNING   && now.getSunriseMinutes()+30 < now.getTotalMinutes()) {
-    _morningbattery = battery.getState();
-    _morningbattery.stored = _storeBatteryDataToEEPROM(EPP_DATA_START + (EPP_DATA_SIZE * ((now.getDayOfYear()-1)*2)));
-  }
-  else if (!_eveningbattery.stored && now.getTimeOfDay() == TOD_AFTERNOON && now.getSunsetMinutes()-40  < now.getTotalMinutes()) {
-    _preveveningbattery = _eveningbattery;
-    _eveningbattery = battery.getState();
-    _eveningbattery.stored = _storeBatteryDataToEEPROM(EPP_DATA_START + (EPP_DATA_SIZE * ((now.getDayOfYear()-1)*2)) + EPP_DATA_SIZE);
-  };
 
   #if DEBUGMODE == true
     serialPrintDateTime();
@@ -901,14 +892,45 @@ bool PorchLightSystem::getNewTimeData() {
 }
 
 
-bool PorchLightSystem::_storeBatteryDataToEEPROM(uint16_t sadr) {
-  EEPROM.update(sadr,  uint8_t(battery.getTemperature()));
-  EEPROM.update(sadr+1,uint8_t((battery.getVoltage()*100)-200));
+
+uint16_t PorchLightSystem::_getEEPROMDataPosition(uint16_t doy) { doy--; return EPP_DATA_START + (doy*EPP_DATA_SIZE); }
+
+
+bool PorchLightSystem::_storeEEPROMData(uint16_t doy) {
+  if (doy == 0) { if (!_foundrtc) { return false; } else { doy = now.getDayOfYear(); }; };
+  uint16_t cepp = _getEEPROMDataPosition(doy);
+  if (cepp < EPP_DATA_START) { return false; };
+
+  EEPROM.update(cepp + EPP_DATA_HEATER,   uint8_t(_heaterseconds >> 8));
+  EEPROM.update(cepp + EPP_DATA_HEATER+1, uint8_t(_heaterseconds & 0xFF));
+
+  if (!_morningbattery.stored && now.getTimeOfDay() == TOD_MORNING && now.getSunriseMinutes()+30 < now.getTotalMinutes()) {
+    _morningbattery = battery.getState();
+    EEPROM.update(cepp + EPP_DATA_MORN_TEMP, uint8_t(_morningbattery.temperature));
+    EEPROM.update(cepp + EPP_DATA_MORN_VOLT, uint8_t((_morningbattery.voltage*100)-200));    
+    _morningbattery.stored = true;
+  }
+  else if (!_eveningbattery.stored && now.getTimeOfDay() == TOD_AFTERNOON && now.getSunsetMinutes()-40 < now.getTotalMinutes()) {
+    _preveveningbattery = _eveningbattery;
+    _eveningbattery = battery.getState();
+    EEPROM.update(cepp + EPP_DATA_EVEN_TEMP, uint8_t(_eveningbattery.temperature));
+    EEPROM.update(cepp + EPP_DATA_EVEN_VOLT, uint8_t((_eveningbattery.voltage*100)-200));    
+    _eveningbattery.stored = true;
+  };
+
   return true;
 }
 
-bool PorchLightSystem::_resetBatteryDataInEEPROM(uint16_t sadr) {
-  for (uint16_t ere = 0; ere < (EPP_DATA_SIZE*2); ere++) { EEPROM.update(sadr+ere,0); };
+bool PorchLightSystem::_resetEEPROMData(uint16_t doy) {
+  _heaterseconds = 0;
+  _morningbattery.stored = false;
+  _eveningbattery.stored = false;
+
+  if (doy == 0) { if (!_foundrtc) { return false; } else { doy = now.getDayOfYear(); }; };
+  uint16_t cepp = _getEEPROMDataPosition(doy);
+  if (cepp < EPP_DATA_START) { return false; };
+  for (uint16_t offset = 0; offset < EPP_DATA_SIZE; offset++) { EEPROM.update(cepp+offset, 0); };
+
   return true;
 }
 
@@ -923,6 +945,8 @@ bool PorchLightSystem::_updateDateInEEPROM() {
 
 uint8_t PorchLightSystem::getAmbientLight() { return _setupcomplete ? _ambientlight : 0; }
 bool    PorchLightSystem::hasLowBattery()   { return _lowbattery; }
+
+bool PorchLightSystem::addHeaterSeconds(uint16_t secs) { _heaterseconds+=secs; return true; }
 
 
 #if DEBUGMODE == true
