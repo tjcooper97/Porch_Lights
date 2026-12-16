@@ -477,6 +477,7 @@ bool PorchLightSystem::begin() {
   wdt_reset();
   #if DEBUGMODE == true
     Serial.begin(115200);
+    while (!Serial) { };
     Serial.println(F("Coopers Porch Lights"));
     Serial.print(F("Setting up Threads... ")); 
   #endif

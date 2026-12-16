@@ -61,7 +61,7 @@ void loop() { for (byte i = 0; i < thrd_count; i++) { sys.thrd[i].run(false); };
   void print_EEPROM(uint16_t daystoprint) {
     daystoprint = daystoprint > 365 ? 365 : daystoprint;
     Serial.println("");
-    Serial.println(F("DOY|Morning *F|Morning Volt|Evening *F|Evening Volt|Combined *F|Combined Volt|Charged|Light Usage|Heater Usage"));
+    Serial.println(F("DOY|Morning *F|Morning Volt|Evening *F|Evening Volt|Combined *F|Combined Volt|Charge Volts Gained|Night Volts Used|Heater Usage"));
 
     uint16_t dayslastyear = isLeapYear(sys.now.getYear()-1) ? 366 : 365;
     uint16_t startdoy = sys.now.getDayOfYear() >= daystoprint ? sys.now.getDayOfYear() - daystoprint : dayslastyear - (daystoprint - sys.now.getDayOfYear()); // 0 based day of year
