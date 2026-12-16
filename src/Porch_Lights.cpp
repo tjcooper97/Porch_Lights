@@ -135,8 +135,7 @@ void thread_Battery() {
         Serial.print(F("Heating battery from "));      Serial.print(sys.battery.getTemperature()); 
         Serial.print(F("*F to maintenance temp of ")); Serial.print(TEMP_MAINTAIN); Serial.println("*F");
     #endif
-    sys.sleep(SLEEP_8S,4);
-    sys.addHeaterSeconds(32);
+    sys.addHeaterSeconds(sys.sleep(SLEEP_8S,4));
     sys.getNewBatteryData();
   };
 
@@ -157,8 +156,7 @@ void thread_Battery() {
         Serial.print(F("Heating battery from "));           Serial.print(sys.battery.getTemperature()); 
         Serial.print(F("*F to minimum charging temp of ")); Serial.print(TEMP_MIN_CHARGE); Serial.println("*F");
       #endif
-      sys.sleep(SLEEP_8S,4);
-      sys.addHeaterSeconds(32);
+      sys.addHeaterSeconds(sys.sleep(SLEEP_8S,4));
       sys.getNewBatteryData();
     };
 

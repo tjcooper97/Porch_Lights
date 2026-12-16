@@ -258,8 +258,8 @@
       bool setDefaultColors(); // defualt user colors
       bool setDefaultColors(uint8_t dcolor[3][4]);
 
-      bool sleep(period_t period);
-      bool sleep(period_t period, uint8_t multiplier);
+      uint16_t sleep(period_t period);
+      uint16_t sleep(period_t period, uint8_t multiplier);
 
       bool getNewSensorData();
       bool getNewBatteryData();

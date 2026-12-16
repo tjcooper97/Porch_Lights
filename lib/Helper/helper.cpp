@@ -685,8 +685,8 @@ bool PorchLightSystem::setDefaultColors(uint8_t dcolor[3][4]) {
 
 
 
-bool PorchLightSystem::sleep(period_t period) { return sleep(period,1); }
-bool PorchLightSystem::sleep(period_t period, uint8_t multiplier) {
+uint16_t PorchLightSystem::sleep(period_t period) { return sleep(period,1); }
+uint16_t PorchLightSystem::sleep(period_t period, uint8_t multiplier) {
   wdt_reset();
 
   multiplier = (DEBUGMODE || multiplier < 1 || (_foundrtc && now.getHour() == 23 && now.getMin() > 55)) ? 1 : (multiplier > 8) ? 8 : multiplier;
@@ -705,7 +705,7 @@ bool PorchLightSystem::sleep(period_t period, uint8_t multiplier) {
   for (uint8_t ft = 0; ft < thrd_count; ft++) { thrd[ft].setLastRunMillis(thrd[ft].getLastRunMillis() - sleepmillis); };
 
   wdt_reset();
-  return true;
+  return uint16_t(sleepmillis/1000);
 }
 
 
