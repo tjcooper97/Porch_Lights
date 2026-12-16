@@ -906,14 +906,14 @@ bool PorchLightSystem::_storeEEPROMData(uint16_t doy) {
 
   if (!_morningbattery.stored && now.getTimeOfDay() == TOD_MORNING && now.getSunriseMinutes()+30 < now.getTotalMinutes()) {
     _morningbattery = battery.getState();
-    EEPROM.update(cepp + EPP_DATA_MORN_TEMP, uint8_t(_morningbattery.temperature));
+    EEPROM.update(cepp + EPP_DATA_MORN_TEMP, uint8_t((_morningbattery.temperature[0] + _morningbattery.temperature[1])/2));
     EEPROM.update(cepp + EPP_DATA_MORN_VOLT, uint8_t((_morningbattery.voltage*100)-200));    
     _morningbattery.stored = true;
   }
   else if (!_eveningbattery.stored && now.getTimeOfDay() == TOD_AFTERNOON && now.getSunsetMinutes()-40 < now.getTotalMinutes()) {
     _preveveningbattery = _eveningbattery;
     _eveningbattery = battery.getState();
-    EEPROM.update(cepp + EPP_DATA_EVEN_TEMP, uint8_t(_eveningbattery.temperature));
+    EEPROM.update(cepp + EPP_DATA_EVEN_TEMP, uint8_t((_eveningbattery.temperature[0] + _eveningbattery.temperature[1])/2));
     EEPROM.update(cepp + EPP_DATA_EVEN_VOLT, uint8_t((_eveningbattery.voltage*100)-200));    
     _eveningbattery.stored = true;
   };
