@@ -128,6 +128,15 @@ void thread_Battery() {
   sys.thrd[t_system].setTriggered(true);
   sys.getNewBatteryData();
 
+  if (!sys.battery.isChargingAllowed() && sys.battery.isChargingEnabled()) { 
+    sys.battery.disableCharging();
+    #if DEBUGMODE == true
+      sys.serialPrintDateTime();
+      if (!sys.battery.isChargingEnabled()) { Serial.println(F("Charging disabled")); } else { Serial.println(F("Attempted & failed to disable charging")); };
+    #endif
+  };
+
+
   while (sys.battery.getTemperature() < TEMP_MAINTAIN && sys.battery.isHeatingAllowed()) {
     if (!sys.battery.isHeating()) { if (!sys.battery.enableHeater()) { break; }; };
     #if DEBUGMODE == true
@@ -141,14 +150,6 @@ void thread_Battery() {
 
 
   if (sys.battery.isChargingAvailable()) {
-    if (!sys.battery.isChargingAllowed()) { 
-      sys.battery.disableCharging();
-      #if DEBUGMODE == true
-        sys.serialPrintDateTime();
-        if (!sys.battery.isChargingEnabled()) { Serial.println(F("Charging disabled")); } else { Serial.println(F("Attempted & failed to disable charging")); };
-      #endif
-    };
-    
     while (sys.battery.getTemperature() < TEMP_MIN_CHARGE && sys.battery.isHeatingAllowed()) {
       if (!sys.battery.isHeating()) { if (!sys.battery.enableHeater()) { break; }; };
       #if DEBUGMODE == true
@@ -176,6 +177,8 @@ void thread_Battery() {
       sys.serialPrintDateTime();
       if (!sys.battery.isHeating()) { Serial.println(F("Heating disabled")); } else { Serial.println(F("Attempted & failed to disable heating")); };
     #endif
+    delay(1000); // allow for some voltage recovery (though not 100% obviously, but better than nothing)
+    sys.getNewBatteryData();
   };
 
 
